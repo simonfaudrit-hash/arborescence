@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arborescence Réglementation Drone 2026</title>
+<style>
+body{font-family:Arial,sans-serif;margin:0}
+#toolbar{padding:10px;background:#f3f3f3;border-bottom:1px solid #ccc}
+#tree{padding:20px}
+ul{list-style:none;padding-left:24px}
+li{margin:6px 0}
+.node{display:inline-block;padding:4px 8px;border:1px solid #bbb;border-radius:6px;cursor:text}
+.children{margin-left:20px;border-left:1px dashed #ccc;padding-left:12px}
+button{margin-right:8px}
+</style>
+</head>
+<body>
+<div id="toolbar">
+<button onclick="addNode()">Ajouter un nœud</button>
+<button onclick="saveTree()">Sauvegarder (JSON)</button>
+<input type="file" id="loadFile">
+</div>
+<div id="tree"></div>
+
+<script>
+const data={
+name:"MISSION",
+children:[
+{name:"Autoroute / Voie express / Chemin de fer"},
+{name:"Réserve Naturelle / Parc National"},
+{name:"Forêt Domaniale"},
+{name:"Zone Natura 2000"},
+{name:"Zone Peuplée",children:[
+  {name:"Espace public"},
+  {name:"Propriété privée"}
+]},
+{name:"Zone Portuaire Commerciale"},
+{name:"Zone P / ZIT"},
+{name:"Zone R / D"},
+{name:"ZRT / ZDT"},
+{name:"NOTAM"},
+{name:"RTBA"},
+{name:"VOLTAC / SETBA / SEBAH"},
+{name:"ZICAD"},
+{name:"Vol de Nuit"},
+{name:"Obstacle Artificiel (+105m)"},
+{name:"Hauteur >120m"},
+{name:"CTR"},
+{name:"Aéroport / Aérodrome / Hélistation"},
+{name:"Vol BVLOS"},
+{name:"Travaux Aériens"}
+]
+};
+
+function render(node){
+ const li=document.createElement('li');
+ const span=document.createElement('span');
+ span.className='node';
+ span.contentEditable=true;
+ span.textContent=node.name;
+ span.oninput=()=>node.name=span.textContent;
+ li.appendChild(span);
+
+ if(node.children){
+   const ul=document.createElement('ul');
+   ul.className='children';
+   node.children.forEach(c=>ul.appendChild(render(c)));
+   li.appendChild(ul);
+ }
+ return li;
+}
+
+function draw(){
+ const tree=document.getElementById('tree');
+ tree.innerHTML='';
+ const ul=document.createElement('ul');
+ ul.appendChild(render(data));
+ tree.appendChild(ul);
+}
+
+function addNode(){
+ const name=prompt("Nom du nouveau nœud ?");
+ if(!name) return;
+ data.children.push({name});
+ draw();
+}
+
+function saveTree(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='arborescence.json';
+ a.click();
+}
+
+document.getElementById('loadFile').addEventListener('change',e=>{
+ const f=e.target.files[0];
+ if(!f) return;
+ const r=new FileReader();
+ r.onload=()=>{
+   const obj=JSON.parse(r.result);
+   Object.keys(data).forEach(k=>delete data[k]);
+   Object.assign(data,obj);
+   draw();
+ };
+ r.readAsText(f);
+});
+
+draw();
+</script>
+</body>
+</html>
