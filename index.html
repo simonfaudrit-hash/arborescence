@@ -1,113 +1,861 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arborescence Réglementation Drone 2026</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mémo Réglementation Drone 2026</title>
 <style>
-body{font-family:Arial,sans-serif;margin:0}
-#toolbar{padding:10px;background:#f3f3f3;border-bottom:1px solid #ccc}
-#tree{padding:20px}
-ul{list-style:none;padding-left:24px}
-li{margin:6px 0}
-.node{display:inline-block;padding:4px 8px;border:1px solid #bbb;border-radius:6px;cursor:text}
-.children{margin-left:20px;border-left:1px dashed #ccc;padding-left:12px}
-button{margin-right:8px}
+  :root {
+    --bg: #f8f7f2;
+    --bg-card: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #5a5a7a;
+    --accent: #2563eb;
+    --border: #d1d5db;
+    --node-bg: #eef2ff;
+    --node-border: #6366f1;
+    --leaf-bg: #f0fdf4;
+    --leaf-border: #22c55e;
+    --or-bg: #fffbeb;
+    --or-border: #f59e0b;
+    --note-bg: #fef3c7;
+    --font: 'Segoe UI', system-ui, sans-serif;
+    --connector: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    border: 3px solid var(--text);
+    display: inline-block;
+    padding: 10px 24px;
+    border-radius: 4px;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .controls button {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1.5px solid var(--accent);
+    background: white;
+    color: var(--accent);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .controls button:hover { background: var(--accent); color: white; }
+
+  .search-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .search-wrap input {
+    width: 360px;
+    max-width: 100%;
+    padding: 8px 16px;
+    border-radius: 24px;
+    border: 1.5px solid var(--border);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border 0.15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+
+  /* TREE */
+  .tree-root { padding-left: 0; }
+
+  ul.tree { list-style: none; padding-left: 0; }
+
+  ul.tree ul { padding-left: 24px; border-left: 2px solid var(--connector); margin-left: 10px; }
+
+  li.node { margin: 4px 0; }
+
+  .node-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    padding: 4px 0;
+  }
+
+  .toggle-btn {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+    transition: background 0.15s;
+  }
+  .toggle-btn:hover { background: #1d4ed8; }
+  .toggle-btn.leaf { background: #9ca3af; cursor: default; }
+
+  .node-label {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+  }
+
+  .label-text {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--node-bg);
+    border-left: 3px solid var(--node-border);
+    line-height: 1.4;
+  }
+
+  .label-text.leaf-style {
+    background: var(--leaf-bg);
+    border-left-color: var(--leaf-border);
+    font-weight: 500;
+    font-size: 0.82rem;
+  }
+
+  .label-text.root-style {
+    background: #1a1a2e;
+    color: white;
+    font-size: 1rem;
+    font-weight: 800;
+    border-left-color: #6366f1;
+    padding: 6px 14px;
+  }
+
+  .label-text.note-style {
+    background: var(--note-bg);
+    border-left-color: var(--or-border);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 0.8rem;
+  }
+
+  .label-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    padding-left: 11px;
+  }
+
+  .or-badge {
+    display: inline-block;
+    background: var(--or-bg);
+    border: 1.5px solid var(--or-border);
+    color: #92400e;
+    font-weight: 700;
+    font-size: 0.75rem;
+    padding: 1px 8px;
+    border-radius: 4px;
+    margin: 2px 0 2px 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .children { display: block; }
+  .children.collapsed { display: none; }
+
+  /* Highlight on search */
+  .highlight { background: #fef08a !important; border-left-color: #eab308 !important; }
+
+  .hidden-node { display: none; }
+
+  /* Edit mode */
+  .edit-btn {
+    opacity: 0;
+    transition: opacity 0.15s;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 0.7rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    margin-left: 4px;
+    flex-shrink: 0;
+  }
+  .node-header:hover .edit-btn { opacity: 1; }
+
+  .inline-edit {
+    font-size: 0.88rem;
+    border: 1.5px solid var(--accent);
+    border-radius: 4px;
+    padding: 2px 8px;
+    width: 100%;
+    background: white;
+  }
+
+  /* Add node */
+  .add-child-btn {
+    display: none;
+    font-size: 0.72rem;
+    color: var(--accent);
+    background: none;
+    border: 1px dashed var(--accent);
+    border-radius: 4px;
+    padding: 1px 8px;
+    cursor: pointer;
+    margin-left: 26px;
+    margin-top: 4px;
+  }
+  .node:hover > .node-header + .add-child-btn,
+  .node:hover > .add-child-btn { display: inline-flex; }
+
+  .delete-btn {
+    opacity: 0;
+    transition: opacity 0.15s;
+    background: none;
+    border: 1px solid #fca5a5;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.7rem;
+    cursor: pointer;
+    color: #ef4444;
+    margin-left: 2px;
+    flex-shrink: 0;
+  }
+  .node-header:hover .delete-btn { opacity: 1; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    ul.tree ul { padding-left: 14px; }
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 20px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 2px; }
 </style>
 </head>
 <body>
-<div id="toolbar">
-<button onclick="addNode()">Ajouter un nœud</button>
-<button onclick="saveTree()">Sauvegarder (JSON)</button>
-<input type="file" id="loadFile">
+
+<header>
+  <h1>Mémo Réglementation 2026</h1>
+</header>
+
+<div class="controls">
+  <button onclick="expandAll()">▼ Tout déplier</button>
+  <button onclick="collapseAll()">▶ Tout replier</button>
+  <button onclick="exportJSON()">⬇ Exporter JSON</button>
+  <button onclick="document.getElementById('importFile').click()">⬆ Importer JSON</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
 </div>
-<div id="tree"></div>
+
+<div class="search-wrap">
+  <input type="text" id="searchInput" placeholder="🔍 Rechercher dans l'arborescence…" oninput="searchTree(this.value)">
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#eef2ff;border:2px solid #6366f1"></div> Catégorie</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f0fdf4;border:2px solid #22c55e"></div> Feuille / Info</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fef3c7;border:2px solid #f59e0b"></div> Note</div>
+</div>
+
+<div class="tree-root" id="treeRoot"></div>
 
 <script>
-const data={
-name:"MISSION",
-children:[
-{name:"Autoroute / Voie express / Chemin de fer"},
-{name:"Réserve Naturelle / Parc National"},
-{name:"Forêt Domaniale"},
-{name:"Zone Natura 2000"},
-{name:"Zone Peuplée",children:[
-  {name:"Espace public"},
-  {name:"Propriété privée"}
-]},
-{name:"Zone Portuaire Commerciale"},
-{name:"Zone P / ZIT"},
-{name:"Zone R / D"},
-{name:"ZRT / ZDT"},
-{name:"NOTAM"},
-{name:"RTBA"},
-{name:"VOLTAC / SETBA / SEBAH"},
-{name:"ZICAD"},
-{name:"Vol de Nuit"},
-{name:"Obstacle Artificiel (+105m)"},
-{name:"Hauteur >120m"},
-{name:"CTR"},
-{name:"Aéroport / Aérodrome / Hélistation"},
-{name:"Vol BVLOS"},
-{name:"Travaux Aériens"}
-]
+// ===================== DATA =====================
+const treeData = {
+  label: "MISSION",
+  style: "root",
+  children: [
+    {
+      label: "Autoroute, Voie express, Chemin de fer",
+      children: [
+        {
+          label: "FR : Proximité = ±30m de distance ou fermée ou accord/coordination avec le gestionnaire",
+          style: "note"
+        },
+        {
+          label: "EU : Traversée = ±20m de hauteur; Trajectoire la plus efficiente possible.",
+          style: "note",
+          children: [
+            { label: "Autoroute : A1/A2 (seulement si pas de véhicule)", style: "leaf" },
+            { label: "Voie Ferrée : Toutes sous catégories possible si pas de train", style: "leaf" },
+            { label: "Routes : Toutes sous catégories possible si pas de véhicule", style: "leaf" }
+          ]
+        },
+        {
+          label: "EU : Proximité ou suivi = Règle du 1:1",
+          style: "note"
+        }
+      ]
+    },
+    {
+      label: "Réserve Naturelle / Parc National",
+      children: [
+        { label: "Accord du gestionnaire", children: [{ label: "Délai Variable", style: "leaf" }] }
+      ]
+    },
+    {
+      label: "Forêt Domaniale",
+      children: [
+        { label: "Déclaration d'activité / Frais Possible (En IDF)", children: [{ label: "Délai Possible 3 mois", style: "leaf" }] }
+      ]
+    },
+    {
+      label: "Zone Natura 2000",
+      children: [
+        { label: "Possible Arrêté Préfectoral", children: [
+          { label: "Préfecture", children: [{ label: "Périodes de nidification / Migration", style: "leaf" }] }
+        ]}
+      ]
+    },
+    {
+      label: "Zone Peuplée (Ref Densité OACI Orange, Jaune +50m, ou 150m d'un rassemblement de personnes)",
+      children: [
+        {
+          label: "Espace Public",
+          children: [
+            {
+              label: "STS-01",
+              children: [
+                {
+                  label: "Alphatango / Préfecture",
+                  children: [
+                    { label: "Délai 10 jours ouvrables – Possibilité de mentionner le caractère urgent", style: "leaf" },
+                    { label: "AOT Mairie", style: "leaf" }
+                  ]
+                }
+              ]
+            },
+            { label: "OU", style: "or" },
+            {
+              label: "Open A1 A2 A3 (Vol Professionnel)",
+              children: [
+                {
+                  label: "Alphatango / Préfecture (Cerfa 15476-04)",
+                  children: [
+                    { label: "Délai 10 jours ouvrables – Possibilité de mentionner le caractère urgent", style: "leaf" },
+                    { label: "AOT Mairie", style: "leaf" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          label: "Propriété Privée",
+          children: [
+            {
+              label: "STS-01",
+              children: [
+                {
+                  label: "Alphatango / Préfecture",
+                  children: [
+                    { label: "Délai 10 jours ouvrables – Possibilité de mentionner le caractère urgent", style: "leaf" }
+                  ]
+                }
+              ]
+            },
+            {
+              label: "Si Règle du 1:1 et suivant contrainte Espace Aérien",
+              children: [
+                { label: "Open", children: [{ label: "Pas de délai", style: "leaf" }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      label: "Zone Portuaire Commerciale",
+      children: [
+        { label: "Protocole d'Accord avec la Capitainerie", style: "leaf" }
+      ]
+    },
+    {
+      label: "Zone P / ZIT",
+      children: [
+        { label: "Site Derog-zones.defense.gouv.fr", children: [{ label: "1 à 5 jours ouvrés", style: "leaf" }] }
+      ]
+    },
+    {
+      label: "Zone R / D",
+      children: [
+        {
+          label: "SIA > AIP > eAIP > ENR 5.1",
+          children: [
+            { label: "Horaires d'Activité / Condition d'Activation", style: "leaf" }
+          ]
+        },
+        { label: "OU", style: "or" },
+        {
+          label: "Accord du Gestionnaire",
+          children: [
+            { label: "Protocole d'accord", children: [{ label: "Délai Variable", style: "leaf" }] }
+          ]
+        }
+      ]
+    },
+    {
+      label: "ZRT / ZDT",
+      children: [
+        { label: "SIA > Préparation de Vol > SUP AIP", style: "leaf" }
+      ]
+    },
+    {
+      label: "NOTAM",
+      children: [
+        { label: "SIA > Préparation de Vol > Sofia Briefing", style: "leaf" },
+        { label: "FlyBy / Clearance / Dronekeeper", style: "leaf" }
+      ]
+    },
+    {
+      label: "RTBA",
+      children: [
+        {
+          label: "SIA > Préparation de vol > Carte AZBA",
+          children: [
+            { label: "Horaires d'Activation", children: [{ label: "Publication 17h J-1", style: "leaf" }] }
+          ]
+        }
+      ]
+    },
+    {
+      label: "VOLTAC / SETBA / SEBAH",
+      children: [
+        {
+          label: "UAS -900gr",
+          children: [
+            { label: "120m de Hauteur", children: [{ label: "Pas de Délai", style: "leaf" }] }
+          ]
+        },
+        {
+          label: "UAS +900gr",
+          children: [
+            {
+              label: "Alphatango",
+              children: [
+                { label: "Notification Ministère des Armées", children: [{ label: "J-2 à J-J", style: "leaf" }] }
+              ]
+            }
+          ]
+        },
+        { label: "Inactives – Week-end et Jours Fériés", style: "note" }
+      ]
+    },
+    {
+      label: "ZICAD",
+      children: [
+        { label: "Formulaire ZICAD / Démarches Simplifiées", children: [{ label: "1 à 7 mois", style: "leaf" }] }
+      ]
+    },
+    {
+      label: "Vol de Nuit",
+      children: [
+        {
+          label: "Open / STS-02",
+          children: [
+            { label: "RS-UAS-DEROG", children: [{ label: "30 jours", style: "leaf" }] }
+          ]
+        },
+        {
+          label: "STS-01",
+          children: [
+            { label: "-50m de hauteur et -8kg", children: [{ label: "Pas de Délai", style: "leaf" }] },
+            {
+              label: "+50m de hauteur et/ou +8kg",
+              children: [
+                { label: "RS-UAS-DEROG", children: [{ label: "30 jours", style: "leaf" }] }
+              ]
+            }
+          ]
+        },
+        { label: "Lumières Vertes – Zone minimale d'exclusion éclairée – UAS visible à 150m d'aplomb", style: "note" }
+      ]
+    },
+    {
+      label: "Obstacle Artificiel (+105m de hauteur)",
+      children: [
+        {
+          label: "Si -50m autour",
+          children: [
+            { label: "+15m au-dessus", children: [{ label: "Pas de Délai", style: "leaf" }] }
+          ]
+        }
+      ]
+    },
+    {
+      label: "Hauteur >120m",
+      children: [
+        { label: "Cerfa 15478-2", children: [{ label: "30 jours", style: "leaf" }] }
+      ]
+    },
+    {
+      label: "CTR (Contrôlée par un Organisme Civil ou Militaire, sauf exceptions)",
+      children: [
+        {
+          label: "Respect de la Hauteur Maximale et VLOS",
+          children: [
+            { label: "Géoportail, Flyby, etc", children: [{ label: "Pas de Délai", style: "leaf" }] }
+          ]
+        },
+        {
+          label: "Dépassement des Hauteurs Max et/ou BVLOS",
+          children: [
+            { label: "Protocole d'accord", children: [
+              { label: "Clearance / FlyBy / Direct CTR", children: [{ label: "Délai 4 à 8 jours", style: "leaf" }] }
+            ]}
+          ]
+        }
+      ]
+    },
+    {
+      label: "Aéroport, Aérodrome, Hélistation",
+      children: [
+        {
+          label: "Si respect des hauteurs maximales / à l'axe de piste et/ou VLOS",
+          children: [
+            { label: "Géoportail / FlyBy", children: [{ label: "Pas de Délai", style: "leaf" }] }
+          ]
+        },
+        { label: "Se référer à l'altitude DA et DC par rapport à l'altitude de décollage", style: "note" },
+        {
+          label: "Si dépassement des hauteurs / à l'axe de piste et/ou dans l'axe de piste et/ou BVLOS",
+          children: [
+            {
+              label: "Protocole d'accord",
+              children: [
+                { label: "Direct Gestionnaire / Carte VAC", children: [{ label: "Délai variable", style: "leaf" }] },
+                { label: "Clearance / FlyBy", children: [{ label: "Délai 4 à 8 jours", style: "leaf" }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      label: "Vol BVLOS",
+      children: [
+        {
+          label: "Quelque soit le lieu et la hauteur de vol",
+          children: [
+            {
+              label: "Alphatango",
+              children: [
+                { label: "Notification au Ministère des Armées", children: [{ label: "J-2 à J-J", style: "leaf" }] }
+              ]
+            }
+          ]
+        },
+        {
+          label: "Emprise Axe / Centre de Piste",
+          children: [
+            { label: "Protocole d'Accord avec le gestionnaire", children: [
+              { label: "Gestionnaire / Clearance", children: [{ label: "Délai variable", style: "leaf" }] }
+            ]}
+          ]
+        },
+        {
+          label: "CTR",
+          children: [
+            { label: "Protocole d'accord", children: [
+              { label: "Gestionnaire / Clearance", children: [{ label: "Délai 4 à 8 jours", style: "leaf" }] }
+            ]}
+          ]
+        }
+      ]
+    },
+    {
+      label: "Travaux Aériens (utilisation de produit, largage, etc…)",
+      children: [
+        { label: "STS", style: "leaf" }
+      ]
+    }
+  ]
 };
 
-function render(node){
- const li=document.createElement('li');
- const span=document.createElement('span');
- span.className='node';
- span.contentEditable=true;
- span.textContent=node.name;
- span.oninput=()=>node.name=span.textContent;
- li.appendChild(span);
+// ===================== RENDER =====================
+let nodeId = 0;
 
- if(node.children){
-   const ul=document.createElement('ul');
-   ul.className='children';
-   node.children.forEach(c=>ul.appendChild(render(c)));
-   li.appendChild(ul);
- }
- return li;
+function renderNode(node, parentId = null) {
+  const id = "n" + (nodeId++);
+  const hasChildren = node.children && node.children.length > 0;
+
+  const li = document.createElement("li");
+  li.className = "node";
+  li.dataset.id = id;
+
+  if (node.style === "or") {
+    const badge = document.createElement("div");
+    badge.className = "or-badge";
+    badge.textContent = "OU";
+    li.appendChild(badge);
+    return li;
+  }
+
+  // Header
+  const header = document.createElement("div");
+  header.className = "node-header";
+
+  // Toggle button
+  const btn = document.createElement("button");
+  btn.className = "toggle-btn" + (hasChildren ? "" : " leaf");
+  btn.textContent = hasChildren ? "▼" : "•";
+  btn.setAttribute("aria-label", hasChildren ? "Replier" : "");
+  if (hasChildren) {
+    btn.onclick = (e) => { e.stopPropagation(); toggleNode(id); };
+  }
+  header.appendChild(btn);
+
+  // Label
+  const labelDiv = document.createElement("div");
+  labelDiv.className = "node-label";
+
+  const labelText = document.createElement("span");
+  labelText.className = "label-text";
+  if (node.style === "root") labelText.classList.add("root-style");
+  else if (node.style === "leaf") labelText.classList.add("leaf-style");
+  else if (node.style === "note") labelText.classList.add("note-style");
+  labelText.textContent = node.label;
+  labelText.dataset.original = node.label;
+  labelText.dataset.nodeId = id;
+  labelDiv.appendChild(labelText);
+  header.appendChild(labelDiv);
+
+  // Edit button
+  const editBtn = document.createElement("button");
+  editBtn.className = "edit-btn";
+  editBtn.textContent = "✏️";
+  editBtn.title = "Modifier ce nœud";
+  editBtn.onclick = (e) => { e.stopPropagation(); startEdit(id); };
+  header.appendChild(editBtn);
+
+  // Delete button (not on root)
+  if (node.style !== "root") {
+    const delBtn = document.createElement("button");
+    delBtn.className = "delete-btn";
+    delBtn.textContent = "✕";
+    delBtn.title = "Supprimer ce nœud";
+    delBtn.onclick = (e) => { e.stopPropagation(); deleteNode(li); };
+    header.appendChild(delBtn);
+  }
+
+  li.appendChild(header);
+
+  // Add child button
+  const addBtn = document.createElement("button");
+  addBtn.className = "add-child-btn";
+  addBtn.textContent = "+ Ajouter un enfant";
+  addBtn.onclick = (e) => { e.stopPropagation(); addChild(id); };
+  li.appendChild(addBtn);
+
+  // Children
+  if (hasChildren) {
+    const ul = document.createElement("ul");
+    ul.className = "tree children";
+    ul.dataset.parentId = id;
+    node.children.forEach(child => ul.appendChild(renderNode(child, id)));
+    li.appendChild(ul);
+  }
+
+  return li;
 }
 
-function draw(){
- const tree=document.getElementById('tree');
- tree.innerHTML='';
- const ul=document.createElement('ul');
- ul.appendChild(render(data));
- tree.appendChild(ul);
+function buildTree() {
+  const root = document.getElementById("treeRoot");
+  root.innerHTML = "";
+  const ul = document.createElement("ul");
+  ul.className = "tree";
+  ul.appendChild(renderNode(treeData));
+  root.appendChild(ul);
 }
 
-function addNode(){
- const name=prompt("Nom du nouveau nœud ?");
- if(!name) return;
- data.children.push({name});
- draw();
+function toggleNode(id) {
+  const li = document.querySelector(`[data-id="${id}"]`);
+  if (!li) return;
+  const ul = li.querySelector(":scope > ul.children");
+  const btn = li.querySelector(":scope > .node-header > .toggle-btn");
+  if (!ul) return;
+  const collapsed = ul.classList.toggle("collapsed");
+  btn.textContent = collapsed ? "▶" : "▼";
 }
 
-function saveTree(){
- const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
- const a=document.createElement('a');
- a.href=URL.createObjectURL(blob);
- a.download='arborescence.json';
- a.click();
+function expandAll() {
+  document.querySelectorAll("ul.children.collapsed").forEach(ul => ul.classList.remove("collapsed"));
+  document.querySelectorAll(".toggle-btn:not(.leaf)").forEach(b => b.textContent = "▼");
 }
 
-document.getElementById('loadFile').addEventListener('change',e=>{
- const f=e.target.files[0];
- if(!f) return;
- const r=new FileReader();
- r.onload=()=>{
-   const obj=JSON.parse(r.result);
-   Object.keys(data).forEach(k=>delete data[k]);
-   Object.assign(data,obj);
-   draw();
- };
- r.readAsText(f);
-});
+function collapseAll() {
+  document.querySelectorAll("ul.children").forEach(ul => {
+    const parentLi = ul.closest("li.node");
+    if (parentLi && parentLi.dataset.id !== "n0") ul.classList.add("collapsed");
+  });
+  document.querySelectorAll(".toggle-btn:not(.leaf)").forEach(b => {
+    const li = b.closest("li.node");
+    if (li && li.dataset.id !== "n0") b.textContent = "▶";
+  });
+}
 
-draw();
+// ===================== SEARCH =====================
+function searchTree(query) {
+  const q = query.trim().toLowerCase();
+  document.querySelectorAll(".label-text").forEach(el => {
+    el.classList.remove("highlight");
+    const li = el.closest("li.node");
+    if (li) li.classList.remove("hidden-node");
+  });
+
+  if (!q) return;
+
+  document.querySelectorAll(".label-text").forEach(el => {
+    if (el.textContent.toLowerCase().includes(q)) {
+      el.classList.add("highlight");
+      // Expand all parents
+      let parent = el.closest("li.node");
+      while (parent) {
+        const ul = parent.querySelector(":scope > ul.children");
+        if (ul) ul.classList.remove("collapsed");
+        const btn = parent.querySelector(":scope > .node-header > .toggle-btn");
+        if (btn && !btn.classList.contains("leaf")) btn.textContent = "▼";
+        parent = parent.parentElement?.closest("li.node");
+      }
+    }
+  });
+}
+
+// ===================== EDIT =====================
+function startEdit(id) {
+  const li = document.querySelector(`[data-id="${id}"]`);
+  if (!li) return;
+  const labelText = li.querySelector(":scope > .node-header > .node-label > .label-text");
+  if (!labelText) return;
+  const current = labelText.textContent;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "inline-edit";
+  input.value = current;
+  labelText.replaceWith(input);
+  input.focus();
+  input.select();
+  input.onblur = input.onkeydown = (e) => {
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== "Escape") return;
+    const newVal = (e.key === "Escape") ? current : input.value.trim() || current;
+    const span = document.createElement("span");
+    span.className = labelText.className;
+    span.textContent = newVal;
+    span.dataset.nodeId = id;
+    input.replaceWith(span);
+  };
+}
+
+// ===================== ADD / DELETE =====================
+function addChild(parentId) {
+  const label = prompt("Libellé du nouveau nœud :");
+  if (!label) return;
+  const li = document.querySelector(`[data-id="${parentId}"]`);
+  let ul = li.querySelector(":scope > ul.children");
+  if (!ul) {
+    ul = document.createElement("ul");
+    ul.className = "tree children";
+    ul.dataset.parentId = parentId;
+    li.appendChild(ul);
+    // Enable toggle btn
+    const btn = li.querySelector(":scope > .node-header > .toggle-btn");
+    btn.classList.remove("leaf");
+    btn.textContent = "▼";
+    btn.onclick = (e) => { e.stopPropagation(); toggleNode(parentId); };
+  }
+  ul.appendChild(renderNode({ label }));
+}
+
+function deleteNode(li) {
+  if (!confirm("Supprimer ce nœud et tous ses enfants ?")) return;
+  li.remove();
+}
+
+// ===================== EXPORT / IMPORT =====================
+function exportJSON() {
+  const data = extractTree(document.querySelector("#treeRoot > ul.tree > li.node"));
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "reglementation_drone_2026.json";
+  a.click();
+}
+
+function extractTree(li) {
+  if (!li) return null;
+  const labelText = li.querySelector(":scope > .node-header > .node-label > .label-text");
+  const node = { label: labelText ? labelText.textContent : "" };
+  const classes = labelText ? labelText.className : "";
+  if (classes.includes("root-style")) node.style = "root";
+  else if (classes.includes("leaf-style")) node.style = "leaf";
+  else if (classes.includes("note-style")) node.style = "note";
+  const ul = li.querySelector(":scope > ul.children");
+  if (ul) {
+    node.children = Array.from(ul.querySelectorAll(":scope > li.node")).map(extractTree).filter(Boolean);
+    // Include OR badges
+    Array.from(ul.children).forEach((child, i) => {
+      if (child.querySelector(".or-badge")) {
+        if (!node.children) node.children = [];
+        node.children.splice(i, 0, { label: "OU", style: "or" });
+      }
+    });
+  }
+  return node;
+}
+
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      Object.assign(treeData, data);
+      nodeId = 0;
+      buildTree();
+    } catch { alert("Fichier JSON invalide."); }
+  };
+  reader.readAsText(file);
+}
+
+// ===================== INIT =====================
+buildTree();
 </script>
 </body>
 </html>
